@@ -6,6 +6,7 @@ const seasons={
 const tabs=['Standings','Scoring','Weekly results','All-play','Head-to-head','Postseason','Playoff race','League rules',...archiveTabs];
 let active=tabs[0];
 const money=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const winMargin=(wins,expected)=>{const value=Math.round((wins-expected)*100)/100;return (value>0?'+':'')+money(value)};
 const card=(label,value,detail)=>'<div class="card">'+label+'<b>'+value+'</b>'+detail+'</div>';
 const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th><button type="button">'+h+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td'+(String(c).includes('class="bar"')?' data-value="'+r[2]+'"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 function render(){
@@ -43,7 +44,11 @@ if(active==='All-play'){
   for(const [name,p] of scores) for(const [opp,q] of scores) if(name!==opp)records.get(name)[p>q?0:p<q?1:2]++;
  }
  const sorted=[...records].sort((a,b)=>(b[1][0]+b[1][2]/2)-(a[1][0]+a[1][2]/2));
- panel.innerHTML='<h2>All-play standings</h2><p>Each completed regular-season week, compare your score with all 11 opponents. Expected wins = (all-play wins + half of ties) ÷ 11.</p>'+table(['Rank','Team','All-play W–L–T','Expected wins','Actual wins'],sorted.map(([n,r],i)=>[i+1,n,r.join('–'),money((r[0]+r[2]/2)/11),teams.find(t=>t[0]===n)[1]]))
+ panel.innerHTML='<h2>All-play standings</h2><p>Expected wins = (all-play wins + half of ties) ÷ 11. A positive differential means the team won more games than its weekly scoring would suggest.</p>'+table(['Rank','Team','All-play W–L–T','Expected wins','Actual wins','Win differential'],sorted.map(([name,record],index)=>{
+  const expected=(record[0]+record[2]/2)/11;
+  const actual=teams.find(t=>t[0]===name)[1];
+  return [index+1,name,record.join('–'),money(expected),actual,winMargin(actual,expected)]
+ }))
 }
 if(active==='Head-to-head')matchupPanel(year);
 }
